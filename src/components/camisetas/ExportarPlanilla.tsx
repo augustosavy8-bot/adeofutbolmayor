@@ -54,12 +54,13 @@ export function ExportarPlanilla({ grupos }: { grupos: GrupoConPersonas[] }) {
       setAviso('El navegador bloqueó la ventana. Permití las ventanas emergentes.');
       return;
     }
-    ventana.document.write(htmlTalles(grupos));
+    ventana.document.write(htmlTalles(grupos, { origen: window.location.origin }));
     ventana.document.close();
-    // Un tick para que termine de maquetar; si no, Chrome a veces abre el
-    // diálogo sobre una hoja todavía en blanco.
-    ventana.addEventListener('load', () => ventana.print());
-    setTimeout(() => ventana.print(), 400);
+
+    // Hay que esperar a las tipografías: si se imprime antes, el PDF sale en
+    // la fuente de reemplazo y con otro ancho de línea.
+    const imprimir = () => ventana.print();
+    ventana.document.fonts?.ready.then(imprimir) ?? setTimeout(imprimir, 600);
     setAviso('Elegí "Guardar como PDF" en Destino.');
   }
 
