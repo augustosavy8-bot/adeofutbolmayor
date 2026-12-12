@@ -9,13 +9,15 @@ import {
   descargarCsv,
   nombreArchivoCsv,
 } from '@/lib/exportar';
+import { htmlTalles } from '@/lib/talles-pdf';
 
 /**
- * Saca la lista completa —una fila por persona— para llevarla a una planilla.
+ * Saca la lista completa —una fila por persona— para llevarla afuera.
  *
- * Son dos salidas y no una porque sirven para cosas distintas: copiar pega las
- * columnas directo en Google Sheets, y el CSV queda como archivo para guardar,
- * mandar o abrir en Excel.
+ * Son tres salidas y no una porque sirven para cosas distintas: copiar pega
+ * las columnas directo en Google Sheets, el CSV queda como archivo para
+ * guardar o abrir en Excel, y el PDF es el papel que se manda al proveedor o
+ * se imprime para tener en la mano.
  */
 export function ExportarPlanilla({ grupos }: { grupos: GrupoConPersonas[] }) {
   const [aviso, setAviso] = useState<string | null>(null);
@@ -41,6 +43,26 @@ export function ExportarPlanilla({ grupos }: { grupos: GrupoConPersonas[] }) {
     setAviso(`${filas} filas en el archivo.`);
   }
 
+  /**
+   * Abre el documento de talles listo para imprimir. El PDF lo hace el
+   * navegador desde ahí, eligiendo "Guardar como PDF" en el destino: es el
+   * mismo motor que compone la página, así que sale igual a lo que se ve.
+   */
+  function abrirPdf() {
+    const ventana = window.open('', '_blank');
+    if (!ventana) {
+      setAviso('El navegador bloqueó la ventana. Permití las ventanas emergentes.');
+      return;
+    }
+    ventana.document.write(htmlTalles(grupos));
+    ventana.document.close();
+    // Un tick para que termine de maquetar; si no, Chrome a veces abre el
+    // diálogo sobre una hoja todavía en blanco.
+    ventana.addEventListener('load', () => ventana.print());
+    setTimeout(() => ventana.print(), 400);
+    setAviso('Elegí "Guardar como PDF" en Destino.');
+  }
+
   return (
     <div className="flex flex-wrap items-center gap-2">
       <button
@@ -58,6 +80,14 @@ export function ExportarPlanilla({ grupos }: { grupos: GrupoConPersonas[] }) {
         className="btn-ghost text-xs disabled:opacity-40 sm:text-sm"
       >
         Bajar CSV
+      </button>
+      <button
+        type="button"
+        onClick={abrirPdf}
+        disabled={filas === 0}
+        className="btn-ghost text-xs disabled:opacity-40 sm:text-sm"
+      >
+        PDF de talles
       </button>
       {aviso && (
         <span className="text-xs text-zinc-400" role="status">
